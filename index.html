@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VOID — Super Admin Hub</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./config.js"></script>
+  <style>
+    :root {
+      --bg: #080808;
+      --panel: #111111;
+      --panel-2: #171717;
+      --border: #262626;
+      --accent: #C58A42;
+      --accent-soft: rgba(197, 138, 66, 0.14);
+      --text: #F5F5F5;
+      --muted: #9E9E9E;
+      --ok: #2EAD6B;
+      --warn: #E09F3E;
+      --bad: #D94848;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      line-height: 1.5;
+      padding: 20px;
+    }
+    .container { max-width: 1280px; margin: 0 auto; }
+    .hidden { display: none !important; }
+
+    /* Login Box */
+    .login-wrap {
+      max-width: 420px;
+      margin: 70px auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px;
+    }
+    .login-wrap h1 { font-size: 22px; color: var(--accent); margin-bottom: 6px; }
+    .login-wrap p { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+    }
+    .brand { font-size: 18px; font-weight: 700; color: var(--accent); }
+    .sub-email { color: var(--muted); font-size: 13px; }
+
+    /* KPIs */
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .kpi .label { color: var(--muted); font-size: 13px; }
+    .kpi .val { font-size: 24px; font-weight: 700; margin-top: 6px; color: var(--accent); }
+
+    /* Forms & Panels */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .card h2 {
+      font-size: 16px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      color: var(--accent);
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+    }
+    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
+    label { font-size: 12px; color: var(--muted); }
+    input, select, textarea {
+      width: 100%;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 14px;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    textarea { min-height: 68px; resize: vertical; }
+
+    button {
+      background: var(--accent);
+      color: #080808;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:hover { opacity: 0.92; }
+    button.secondary {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    button.danger {
+      background: rgba(217, 72, 72, 0.16);
+      color: #ff8b8b;
+      border: 1px solid rgba(217, 72, 72, 0.35);
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      text-align: right;
+      padding: 11px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-weight: 600; background: var(--panel-2); }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .b-ok { background: rgba(46, 173, 107, 0.16); color: #6ce0a1; }
+    .b-warn { background: rgba(224, 159, 62, 0.16); color: #f6c36b; }
+    .b-bad { background: rgba(217, 72, 72, 0.16); color: #ff8b8b; }
+    .links a { color: var(--accent); text-decoration: none; display: inline-block; margin-left: 8px; }
+    .links a:hover { text-decoration: underline; }
+
+    .msg {
+      margin-top: 10px;
+      font-size: 13px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: var(--text);
+    }
+    .msg.err { background: rgba(217, 72, 72, 0.16); color: #ff9c9c; }
+  </style>
+</head>
+<body>
+  <!-- شاشة الدخول -->
+  <div id="loginView" class="login-wrap">
+    <h1>VOID Super Admin</h1>
+    <p>دخول المخزن الرئيسي لإدارة العملاء والمواقع والاشتراكات</p>
+    <form id="loginForm">
+      <div class="field">
+        <label>البريد الإلكتروني</label>
+        <input type="email" id="loginEmail" required placeholder="loaymahmoud301@gmail.com" />
+      </div>
+      <div class="field">
+        <label>كلمة المرور</label>
+        <input type="password" id="loginPassword" required placeholder="••••••••" />
+      </div>
+      <button type="submit" style="width: 100%;">تسجيل الدخول</button>
+      <div id="loginMsg" class="msg err hidden"></div>
+    </form>
+  </div>
+
+  <!-- لوحة الإدارة الرئيسية -->
+  <div id="appView" class="container hidden">
+    <div class="topbar">
+      <div>
+        <div class="brand">VOID — المخزن الرئيسي للعملاء والمواقع</div>
+        <div id="adminInfo" class="sub-email"></div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="secondary" id="refreshBtn">تحديث البيانات</button>
+        <button class="secondary" id="logoutBtn">تسجيل خروج</button>
+      </div>
+    </div>
+
+    <!-- ملخص سريع -->
+    <div class="kpis">
+      <div class="kpi">
+        <div class="label">إجمالي العملاء</div>
+        <div id="kpiClients" class="val">0</div>
+      </div>
+      <div class="kpi">
+        <div class="label">إجمالي المواقع</div>
+        <div id="kpiSites" class="val">0</div>
+      </div>
+      <div class="kpi">
+        <div class="label">اشتراكات تنتهي خلال 10 أيام</div>
+        <div id="kpiExpiring" class="val">0</div>
+      </div>
+      <div class="kpi">
+        <div class="label">صافي الربح المسجل</div>
+        <div id="kpiProfit" class="val">0</div>
+      </div>
+    </div>
+
+    <!-- نماذج الإضافة -->
+    <div class="grid-2">
+      <!-- إضافة عميل وموقعه -->
+      <div class="card">
+        <h2>1. إضافة عميل وموقع بورتفوليو</h2>
+        <form id="clientSiteForm">
+          <div class="form-grid">
+            <div class="field">
+              <label>اسم العميل *</label>
+              <input type="text" id="cName" required placeholder="مثال: عمر دونجا" />
+            </div>
+            <div class="field">
+              <label>اسم الموقع / البورتفوليو *</label>
+              <input type="text" id="sName" required placeholder="مثال: VOID — OMAR DONGA" />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>رقم الهاتف</label>
+              <input type="text" id="cPhone" placeholder="+20..." />
+            </div>
+            <div class="field">
+              <label>حساب Gmail المخصص (إن وجد)</label>
+              <input type="text" id="cGmail" placeholder="client.work@gmail.com" />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>رابط الموقع (Live URL)</label>
+              <input type="url" id="sLive" placeholder="https://..." />
+            </div>
+            <div class="field">
+              <label>رابط لوحة الأدمن (Admin URL)</label>
+              <input type="url" id="sAdmin" placeholder="https://.../admin.html" />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>رابط مشروع Supabase الخاص بالعميل</label>
+              <input type="url" id="sSupa" placeholder="https://xxxx.supabase.co" />
+            </div>
+            <div class="field">
+              <label>حالة المشروع</label>
+              <select id="sStatus">
+                <option value="live">جاهز وشغال (Live)</option>
+                <option value="in_progress">قيد التنفيذ</option>
+                <option value="planned">لم يبدأ بعد</option>
+                <option value="maintenance">صيانة</option>
+                <option value="suspended">موقوف</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>اللون الأساسي</label>
+              <input type="text" id="sColor" value="#C58A42" />
+            </div>
+            <div class="field">
+              <label>ملاحظات العميل</label>
+              <input type="text" id="cNotes" placeholder="تفاصيل إضافية..." />
+            </div>
+          </div>
+          <button type="submit">حفظ العميل والموقع</button>
+          <div id="clientMsg" class="msg hidden"></div>
+        </form>
+      </div>
+
+      <!-- إضافة اشتراك وميزانية -->
+      <div class="card">
+        <h2>2. تسجيل اشتراك وميزانية ومصاريف</h2>
+        <form id="subForm">
+          <div class="form-grid">
+            <div class="field">
+              <label>اختر العميل *</label>
+              <select id="subClient" required></select>
+            </div>
+            <div class="field">
+              <label>حالة الدفع *</label>
+              <select id="subPayStatus">
+                <option value="paid">مدفوع (Paid)</option>
+                <option value="pending">معلق (Pending)</option>
+                <option value="partial">جزئي (Partial)</option>
+                <option value="overdue">متأخر (Overdue)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>قيمة الاشتراك (جنيه) *</label>
+              <input type="number" step="0.01" id="subAmount" required placeholder="1000" />
+            </div>
+            <div class="field">
+              <label>ميزانية ChatGPT *</label>
+              <input type="number" step="0.01" id="subChatgpt" value="0" required />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>ميزانية API (إن وجدت)</label>
+              <input type="number" step="0.01" id="subApi" value="0" />
+            </div>
+            <div class="field">
+              <label>استضافة وخدمات أخرى</label>
+              <input type="number" step="0.01" id="subHosting" value="0" />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>تاريخ البداية *</label>
+              <input type="date" id="subStart" required />
+            </div>
+            <div class="field">
+              <label>تاريخ النهاية *</label>
+              <input type="date" id="subEnd" required />
+            </div>
+          </div>
+          <div class="field">
+            <label>ملاحظات الاشتراك</label>
+            <input type="text" id="subNotes" placeholder="مثال: باقة شهرية + متابعة..." />
+          </div>
+          <button type="submit">حفظ الاشتراك</button>
+          <div id="subMsg" class="msg hidden"></div>
+        </form>
+      </div>
+    </div>
+
+    <!-- جدول العملاء والمواقع والاشتراكات -->
+    <div class="table-wrap">
+      <h2 style="font-size:16px; margin-bottom:12px; color:var(--accent);">قائمة العملاء والمواقع والاشتراكات</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>العميل والموقع</th>
+            <th>الحالة والروابط</th>
+            <th>Gmail / بيانات</th>
+            <th>الاشتراك والمدة</th>
+            <th>الميزانية والربح</th>
+            <th>إجراء</th>
+          </tr>
+        </thead>
+        <tbody id="masterTableBody">
+          <tr><td colspan="6">جاري التحميل...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const sb = window.supabase.createClient(
+      MASTER_CONFIG.supabaseUrl,
+      MASTER_CONFIG.supabasePublishableKey
+    );
+
+    const loginView = document.getElementById("loginView");
+    const appView = document.getElementById("appView");
+    const loginForm = document.getElementById("loginForm");
+    const loginMsg = document.getElementById("loginMsg");
+    const adminInfo = document.getElementById("adminInfo");
+    const masterTableBody = document.getElementById("masterTableBody");
+    const subClientSelect = document.getElementById("subClient");
+
+    let clientsCache = [];
+    let sitesCache = [];
+    let subsCache = [];
+
+    function showMsg(el, text, isErr = false) {
+      el.textContent = text;
+      el.classList.remove("hidden");
+      el.classList.toggle("err", isErr);
+    }
+
+    async function checkSession() {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) {
+        loginView.classList.remove("hidden");
+        appView.classList.add("hidden");
+        return;
+      }
+      const { data: adminRow, error } = await sb
+        .from("super_admins")
+        .select("email")
+        .eq("user_id", session.user.id)
+        .single();
+
+      if (error || !adminRow) {
+        await sb.auth.signOut();
+        showMsg(loginMsg, "هذا الحساب غير مسجل كـ Super Admin.", true);
+        loginView.classList.remove("hidden");
+        appView.classList.add("hidden");
+        return;
+      }
+
+      adminInfo.textContent = `مسجل كـ Super Admin: ${adminRow.email}`;
+      loginView.classList.add("hidden");
+      appView.classList.remove("hidden");
+      await loadAllData();
+    }
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginMsg.classList.add("hidden");
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        showMsg(loginMsg, `فشل الدخول: ${error.message}`, true);
+        return;
+      }
+      await checkSession();
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await sb.auth.signOut();
+      await checkSession();
+    });
+
+    document.getElementById("refreshBtn").addEventListener("click", loadAllData);
+
+    async function loadAllData() {
+      const [cRes, sRes, subRes] = await Promise.all([
+        sb.from("clients").select("*").order("created_at", { ascending: false }),
+        sb.from("client_sites").select("*").order("created_at", { ascending: false }),
+        sb.from("subscriptions").select("*").order("created_at", { ascending: false })
+      ]);
+
+      clientsCache = cRes.data || [];
+      sitesCache = sRes.data || [];
+      subsCache = subRes.data || [];
+
+      populateClientSelect();
+      renderKPIsAndTable();
+    }
+
+    function populateClientSelect() {
+      subClientSelect.innerHTML = `<option value="">-- اختر عميل --</option>`;
+      clientsCache.forEach((c) => {
+        const opt = document.createElement("option");
+        opt.value = c.id;
+        opt.textContent = c.name;
+        subClientSelect.appendChild(opt);
+      });
+    }
+
+    function daysUntil(dateStr) {
+      if (!dateStr) return null;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const end = new Date(dateStr);
+      end.setHours(0, 0, 0, 0);
+      return Math.ceil((end - today) / (1000 * 60 * 60 * 24));
+    }
+
+    function renderKPIsAndTable() {
+      document.getElementById("kpiClients").textContent = clientsCache.length;
+      document.getElementById("kpiSites").textContent = sitesCache.length;
+
+      let expiringCount = 0;
+      let totalProfit = 0;
+
+      // أحدث اشتراك لكل عميل
+      const latestSubByClient = {};
+      subsCache.forEach((sub) => {
+        totalProfit += Number(sub.net_profit || 0);
+        const rem = daysUntil(sub.end_date);
+        if (rem !== null && rem >= 0 && rem <= 10) expiringCount++;
+        if (!latestSubByClient[sub.client_id]) {
+          latestSubByClient[sub.client_id] = sub;
+        }
+      });
+
+      document.getElementById("kpiExpiring").textContent = expiringCount;
+      document.getElementById("kpiProfit").textContent = `${totalProfit.toFixed(2)} ج.م`;
+
+      if (!clientsCache.length) {
+        masterTableBody.innerHTML = `<tr><td colspan="6">لا يوجد عملاء مسجلون بعد. ابدأ بإضافة أول عميل من النموذج بالأعلى.</td></tr>`;
+        return;
+      }
+
+      masterTableBody.innerHTML = clientsCache.map((c) => {
+        const site = sitesCache.find((s) => s.client_id === c.id);
+        const sub = latestSubByClient[c.id];
+        const remDays = sub ? daysUntil(sub.end_date) : null;
+
+        let expiryBadge = `<span class="badge b-warn">لا يوجد اشتراك</span>`;
+        if (sub) {
+          if (remDays < 0) expiryBadge = `<span class="badge b-bad">منتهي منذ ${Math.abs(remDays)} يوم</span>`;
+          else if (remDays <= 10) expiryBadge = `<span class="badge b-warn">ينتهي خلال ${remDays} يوم</span>`;
+          else expiryBadge = `<span class="badge b-ok">ساري (${remDays} يوم متبقي)</span>`;
+        }
+
+        const linksHtml = `
+          <div class="links" style="margin-top:6px;">
+            ${site?.live_url ? `<a href="${site.live_url}" target="_blank">الموقع</a>` : ""}
+            ${site?.admin_url ? `<a href="${site.admin_url}" target="_blank">الأدمن</a>` : ""}
+          </div>
+        `;
+
+        const subHtml = sub ? `
+          <div>قيمة الاشتراك: <strong>${Number(sub.subscription_amount).toFixed(2)}</strong></div>
+          <div>من ${sub.start_date} إلى ${sub.end_date}</div>
+          <div style="margin-top:4px;">${expiryBadge}</div>
+        ` : `<span style="color:var(--muted)">لم يُسجل اشتراك بعد</span>`;
+
+        const financeHtml = sub ? `
+          <div>ChatGPT: ${Number(sub.chatgpt_budget).toFixed(2)} | API: ${Number(sub.api_budget).toFixed(2)}</div>
+          <div>استضافة/خدمات: ${Number(sub.hosting_other_cost).toFixed(2)}</div>
+          <div>صافي الربح: <strong style="color:var(--accent)">${Number(sub.net_profit).toFixed(2)} ج.م</strong></div>
+        ` : `-`;
+
+        return `
+          <tr>
+            <td>
+              <strong>${c.name}</strong>
+              <div style="color:var(--muted)">${site ? site.site_name : "بدون موقع مسجل"}</div>
+              ${c.notes ? `<div style="color:var(--muted); font-size:12px;">${c.notes}</div>` : ""}
+            </td>
+            <td>
+              <span class="badge b-ok">${site ? site.project_status : c.status}</span>
+              ${linksHtml}
+            </td>
+            <td>
+              <div>هاتف: ${c.phone || "-"}</div>
+              <div>Gmail: ${c.dedicated_gmail || "-"}</div>
+            </td>
+            <td>${subHtml}</td>
+            <td>${financeHtml}</td>
+            <td>
+              <button class="danger" onclick="deleteClient('${c.id}')">حذف</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("clientSiteForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msgEl = document.getElementById("clientMsg");
+      msgEl.classList.add("hidden");
+
+      const clientPayload = {
+        name: document.getElementById("cName").value.trim(),
+        phone: document.getElementById("cPhone").value.trim() || null,
+        dedicated_gmail: document.getElementById("cGmail").value.trim() || null,
+        notes: document.getElementById("cNotes").value.trim() || null,
+        status: "active"
+      };
+
+      const { data: createdClient, error: cErr } = await sb
+        .from("clients")
+        .insert(clientPayload)
+        .select()
+        .single();
+
+      if (cErr) {
+        showMsg(msgEl, `خطأ في حفظ العميل: ${cErr.message}`, true);
+        return;
+      }
+
+      const sitePayload = {
+        client_id: createdClient.id,
+        site_name: document.getElementById("sName").value.trim(),
+        live_url: document.getElementById("sLive").value.trim() || null,
+        admin_url: document.getElementById("sAdmin").value.trim() || null,
+        supabase_project_url: document.getElementById("sSupa").value.trim() || null,
+        project_status: document.getElementById("sStatus").value,
+        primary_color: document.getElementById("sColor").value.trim() || "#C58A42"
+      };
+
+      const { error: sErr } = await sb.from("client_sites").insert(sitePayload);
+      if (sErr) {
+        showMsg(msgEl, `تم حفظ العميل لكن حدث خطأ في الموقع: ${sErr.message}`, true);
+      } else {
+        showMsg(msgEl, "تم حفظ العميل والموقع بنجاح.");
+        e.target.reset();
+        document.getElementById("sColor").value = "#C58A42";
+      }
+      await loadAllData();
+    });
+
+    document.getElementById("subForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msgEl = document.getElementById("subMsg");
+      msgEl.classList.add("hidden");
+
+      const payload = {
+        client_id: document.getElementById("subClient").value,
+        subscription_amount: Number(document.getElementById("subAmount").value || 0),
+        chatgpt_budget: Number(document.getElementById("subChatgpt").value || 0),
+        api_budget: Number(document.getElementById("subApi").value || 0),
+        hosting_other_cost: Number(document.getElementById("subHosting").value || 0),
+        start_date: document.getElementById("subStart").value,
+        end_date: document.getElementById("subEnd").value,
+        payment_status: document.getElementById("subPayStatus").value,
+        notes: document.getElementById("subNotes").value.trim() || null
+      };
+
+      const { error } = await sb.from("subscriptions").insert(payload);
+      if (error) {
+        showMsg(msgEl, `خطأ في حفظ الاشتراك: ${error.message}`, true);
+        return;
+      }
+      showMsg(msgEl, "تم حفظ الاشتراك وحساب الربح بنجاح.");
+      e.target.reset();
+      await loadAllData();
+    });
+
+    window.deleteClient = async function(clientId) {
+      const ok = confirm("متأكد إنك عايز تحذف العميل وكل بياناته وموقعه واشتراكاته؟");
+      if (!ok) return;
+      const { error } = await sb.from("clients").delete().eq("id", clientId);
+      if (error) {
+        alert(`خطأ أثناء الحذف: ${error.message}`);
+        return;
+      }
+      await loadAllData();
+    };
+
+    checkSession();
+  </script>
+</body>
+</html>
