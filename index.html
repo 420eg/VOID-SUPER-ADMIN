@@ -380,4 +380,261 @@
       const subClientSelect = document.getElementById("subClient");
 
       let clientsCache = [];
-      let
+      let sitesCache = [];
+      let subsCache = [];
+
+      function showMsg(el, text, isErr) {
+        el.textContent = text;
+        el.classList.remove("hidden");
+        if (isErr) el.classList.add("err");
+        else el.classList.remove("err");
+      }
+
+      async function checkSession(userFromSignIn) {
+        let user = userFromSignIn || null;
+        if (!user) {
+          const res = await sb.auth.getSession();
+          user = res && res.data && res.data.session ? res.data.session.user : null;
+        }
+
+        if (!user) {
+          loginView.classList.remove("hidden");
+          appView.classList.add("hidden");
+          return;
+        }
+
+        const adminRes = await sb
+          .from("super_admins")
+          .select("email, user_id")
+          .eq("user_id", user.id)
+          .maybeSingle();
+
+        if (adminRes.error) {
+          showMsg(loginMsg, "خطأ في قراءة super_admins: " + adminRes.error.message, true);
+          loginView.classList.remove("hidden");
+          appView.classList.add("hidden");
+          return;
+        }
+
+        if (!adminRes.data) {
+          showMsg(
+            loginMsg,
+            "الدخول تم بحساب UID: " + user.id + " لكن لم يُعثر على صف مطابق في super_admins.",
+            true
+          );
+          loginView.classList.remove("hidden");
+          appView.classList.add("hidden");
+          return;
+        }
+
+        loginMsg.classList.add("hidden");
+        adminInfo.textContent = "مسجل كـ Super Admin: " + adminRes.data.email;
+        loginView.classList.add("hidden");
+        appView.classList.remove("hidden");
+        await loadAllData();
+      }
+
+      loginForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        loginMsg.classList.add("hidden");
+        const email = document.getElementById("loginEmail").value.trim();
+        const password = document.getElementById("loginPassword").value;
+        const authRes = await sb.auth.signInWithPassword({ email: email, password: password });
+        if (authRes.error) {
+          showMsg(loginMsg, "فشل الدخول: " + authRes.error.message, true);
+          return;
+        }
+        await checkSession(authRes.data && authRes.data.user ? authRes.data.user : null);
+      });
+
+      document.getElementById("logoutBtn").addEventListener("click", async function () {
+        await sb.auth.signOut();
+        loginView.classList.remove("hidden");
+        appView.classList.add("hidden");
+      });
+
+      document.getElementById("refreshBtn").addEventListener("click", loadAllData);
+
+      async function loadAllData() {
+        const results = await Promise.all([
+          sb.from("clients").select("*").order("created_at", { ascending: false }),
+          sb.from("client_sites").select("*").order("created_at", { ascending: false }),
+          sb.from("subscriptions").select("*").order("created_at", { ascending: false })
+        ]);
+
+        clientsCache = results[0].data || [];
+        sitesCache = results[1].data || [];
+        subsCache = results[2].data || [];
+
+        populateClientSelect();
+        renderKPIsAndTable();
+      }
+
+      function populateClientSelect() {
+        subClientSelect.innerHTML = '<option value="">-- اختر عميل --</option>';
+        clientsCache.forEach(function (c) {
+          const opt = document.createElement("option");
+          opt.value = c.id;
+          opt.textContent = c.name;
+          subClientSelect.appendChild(opt);
+        });
+      }
+
+      function daysUntil(dateStr) {
+        if (!dateStr) return null;
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const end = new Date(dateStr);
+        end.setHours(0, 0, 0, 0);
+        return Math.ceil((end - today) / 86400000);
+      }
+
+      function renderKPIsAndTable() {
+        document.getElementById("kpiClients").textContent = clientsCache.length;
+        document.getElementById("kpiSites").textContent = sitesCache.length;
+
+        let expiringCount = 0;
+        let totalProfit = 0;
+        const latestSubByClient = {};
+
+        subsCache.forEach(function (sub) {
+          totalProfit += Number(sub.net_profit || 0);
+          const rem = daysUntil(sub.end_date);
+          if (rem !== null && rem >= 0 && rem <= 10) expiringCount++;
+          if (!latestSubByClient[sub.client_id]) {
+            latestSubByClient[sub.client_id] = sub;
+          }
+        });
+
+        document.getElementById("kpiExpiring").textContent = expiringCount;
+        document.getElementById("kpiProfit").textContent = totalProfit.toFixed(2) + " ج.م";
+
+        if (!clientsCache.length) {
+          masterTableBody.innerHTML = '<tr><td colspan="6">لا يوجد عملاء مسجلون بعد. ابدأ بإضافة أول عميل من النموذج بالأعلى.</td></tr>';
+          return;
+        }
+
+        masterTableBody.innerHTML = clientsCache.map(function (c) {
+          const site = sitesCache.find(function (s) { return s.client_id === c.id; });
+          const sub = latestSubByClient[c.id];
+          const remDays = sub ? daysUntil(sub.end_date) : null;
+
+          let expiryBadge = '<span class="badge b-warn">لا يوجد اشتراك</span>';
+          if (sub) {
+            if (remDays < 0) expiryBadge = '<span class="badge b-bad">منتهي منذ ' + Math.abs(remDays) + ' يوم</span>';
+            else if (remDays <= 10) expiryBadge = '<span class="badge b-warn">ينتهي خلال ' + remDays + ' يوم</span>';
+            else expiryBadge = '<span class="badge b-ok">ساري (' + remDays + ' يوم متبقي)</span>';
+          }
+
+          const linksHtml = '<div class="links" style="margin-top:6px;">' +
+            (site && site.live_url ? '<a href="' + site.live_url + '" target="_blank">الموقع</a>' : '') +
+            (site && site.admin_url ? '<a href="' + site.admin_url + '" target="_blank">الأدمن</a>' : '') +
+            '</div>';
+
+          const subHtml = sub
+            ? '<div>قيمة الاشتراك: <strong>' + Number(sub.subscription_amount).toFixed(2) + '</strong></div>' +
+              '<div>من ' + sub.start_date + ' إلى ' + sub.end_date + '</div>' +
+              '<div style="margin-top:4px;">' + expiryBadge + '</div>'
+            : '<span style="color:var(--muted)">لم يُسجل اشتراك بعد</span>';
+
+          const financeHtml = sub
+            ? '<div>ChatGPT: ' + Number(sub.chatgpt_budget).toFixed(2) + ' | API: ' + Number(sub.api_budget).toFixed(2) + '</div>' +
+              '<div>استضافة/خدمات: ' + Number(sub.hosting_other_cost).toFixed(2) + '</div>' +
+              '<div>صافي الربح: <strong style="color:var(--accent)">' + Number(sub.net_profit).toFixed(2) + ' ج.م</strong></div>'
+            : '-';
+
+          return '<tr>' +
+            '<td><strong>' + c.name + '</strong><div style="color:var(--muted)">' + (site ? site.site_name : 'بدون موقع مسجل') + '</div>' +
+            (c.notes ? '<div style="color:var(--muted); font-size:12px;">' + c.notes + '</div>' : '') + '</td>' +
+            '<td><span class="badge b-ok">' + (site ? site.project_status : c.status) + '</span>' + linksHtml + '</td>' +
+            '<td><div>هاتف: ' + (c.phone || '-') + '</div><div>Gmail: ' + (c.dedicated_gmail || '-') + '</div></td>' +
+            '<td>' + subHtml + '</td>' +
+            '<td>' + financeHtml + '</td>' +
+            '<td><button class="danger" type="button" onclick="deleteClient(\'' + c.id + '\')">حذف</button></td>' +
+            '</tr>';
+        }).join("");
+      }
+
+      document.getElementById("clientSiteForm").addEventListener("submit", async function (e) {
+        e.preventDefault();
+        const msgEl = document.getElementById("clientMsg");
+        msgEl.classList.add("hidden");
+
+        const clientPayload = {
+          name: document.getElementById("cName").value.trim(),
+          phone: document.getElementById("cPhone").value.trim() || null,
+          dedicated_gmail: document.getElementById("cGmail").value.trim() || null,
+          notes: document.getElementById("cNotes").value.trim() || null,
+          status: "active"
+        };
+
+        const cRes = await sb.from("clients").insert(clientPayload).select().single();
+        if (cRes.error) {
+          showMsg(msgEl, "خطأ في حفظ العميل: " + cRes.error.message, true);
+          return;
+        }
+
+        const sitePayload = {
+          client_id: cRes.data.id,
+          site_name: document.getElementById("sName").value.trim(),
+          live_url: document.getElementById("sLive").value.trim() || null,
+          admin_url: document.getElementById("sAdmin").value.trim() || null,
+          supabase_project_url: document.getElementById("sSupa").value.trim() || null,
+          project_status: document.getElementById("sStatus").value,
+          primary_color: document.getElementById("sColor").value.trim() || "#C58A42"
+        };
+
+        const sRes = await sb.from("client_sites").insert(sitePayload);
+        if (sRes.error) {
+          showMsg(msgEl, "تم حفظ العميل لكن حدث خطأ في الموقع: " + sRes.error.message, true);
+        } else {
+          showMsg(msgEl, "تم حفظ العميل والموقع بنجاح.", false);
+          e.target.reset();
+          document.getElementById("sColor").value = "#C58A42";
+        }
+        await loadAllData();
+      });
+
+      document.getElementById("subForm").addEventListener("submit", async function (e) {
+        e.preventDefault();
+        const msgEl = document.getElementById("subMsg");
+        msgEl.classList.add("hidden");
+
+        const payload = {
+          client_id: document.getElementById("subClient").value,
+          subscription_amount: Number(document.getElementById("subAmount").value || 0),
+          chatgpt_budget: Number(document.getElementById("subChatgpt").value || 0),
+          api_budget: Number(document.getElementById("subApi").value || 0),
+          hosting_other_cost: Number(document.getElementById("subHosting").value || 0),
+          start_date: document.getElementById("subStart").value,
+          end_date: document.getElementById("subEnd").value,
+          payment_status: document.getElementById("subPayStatus").value,
+          notes: document.getElementById("subNotes").value.trim() || null
+        };
+
+        const subRes = await sb.from("subscriptions").insert(payload);
+        if (subRes.error) {
+          showMsg(msgEl, "خطأ في حفظ الاشتراك: " + subRes.error.message, true);
+          return;
+        }
+        showMsg(msgEl, "تم حفظ الاشتراك وحساب الربح بنجاح.", false);
+        e.target.reset();
+        await loadAllData();
+      });
+
+      window.deleteClient = async function (clientId) {
+        const ok = confirm("متأكد إنك عايز تحذف العميل وكل بياناته وموقعه واشتراكاته؟");
+        if (!ok) return;
+        const delRes = await sb.from("clients").delete().eq("id", clientId);
+        if (delRes.error) {
+          alert("خطأ أثناء الحذف: " + delRes.error.message);
+          return;
+        }
+        await loadAllData();
+      };
+
+      checkSession();
+    })();
+  </script>
+</body>
+</html>
