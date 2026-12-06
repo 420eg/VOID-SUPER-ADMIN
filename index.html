@@ -109,4 +109,275 @@
       color: #080808;
       border: none;
       border-radius: 8px;
-      padding: 10px 1
+      padding: 10px 16px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:hover { opacity: 0.92; }
+    button.secondary {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    button.danger {
+      background: rgba(217, 72, 72, 0.16);
+      color: #ff8b8b;
+      border: 1px solid rgba(217, 72, 72, 0.35);
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      text-align: right;
+      padding: 11px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-weight: 600; background: var(--panel-2); }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .b-ok { background: rgba(46, 173, 107, 0.16); color: #6ce0a1; }
+    .b-warn { background: rgba(224, 159, 62, 0.16); color: #f6c36b; }
+    .b-bad { background: rgba(217, 72, 72, 0.16); color: #ff8b8b; }
+    .links a { color: var(--accent); text-decoration: none; display: inline-block; margin-left: 8px; }
+    .links a:hover { text-decoration: underline; }
+    .msg {
+      margin-top: 10px;
+      font-size: 13px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: var(--text);
+    }
+    .msg.err { background: rgba(217, 72, 72, 0.16); color: #ff9c9c; }
+  </style>
+</head>
+<body>
+  <div id="loginView" class="login-wrap">
+    <h1>VOID Super Admin</h1>
+    <p>دخول المخزن الرئيسي لإدارة العملاء والمواقع والاشتراكات</p>
+    <form id="loginForm">
+      <div class="field">
+        <label>البريد الإلكتروني</label>
+        <input type="email" id="loginEmail" required placeholder="loaymahmoud301@gmail.com" />
+      </div>
+      <div class="field">
+        <label>كلمة المرور</label>
+        <input type="password" id="loginPassword" required placeholder="••••••••" />
+      </div>
+      <button type="submit" style="width: 100%;">تسجيل الدخول</button>
+      <div id="loginMsg" class="msg err hidden"></div>
+    </form>
+  </div>
+
+  <div id="appView" class="container hidden">
+    <div class="topbar">
+      <div>
+        <div class="brand">VOID — المخزن الرئيسي للعملاء والمواقع</div>
+        <div id="adminInfo" class="sub-email"></div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="secondary" id="refreshBtn" type="button">تحديث البيانات</button>
+        <button class="secondary" id="logoutBtn" type="button">تسجيل خروج</button>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi">
+        <div class="label">إجمالي العملاء</div>
+        <div id="kpiClients" class="val">0</div>
+      </div>
+      <div class="kpi">
+        <div class="label">إجمالي المواقع</div>
+        <div id="kpiSites" class="val">0</div>
+      </div>
+      <div class="kpi">
+        <div class="label">اشتراكات تنتهي خلال 10 أيام</div>
+        <div id="kpiExpiring" class="val">0</div>
+      </div>
+      <div class="kpi">
+        <div class="label">صافي الربح المسجل</div>
+        <div id="kpiProfit" class="val">0</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>1. إضافة عميل وموقع بورتفوليو</h2>
+        <form id="clientSiteForm">
+          <div class="form-grid">
+            <div class="field">
+              <label>اسم العميل *</label>
+              <input type="text" id="cName" required placeholder="مثال: عمر دونجا" />
+            </div>
+            <div class="field">
+              <label>اسم الموقع / البورتفوليو *</label>
+              <input type="text" id="sName" required placeholder="مثال: VOID — OMAR DONGA" />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>رقم الهاتف</label>
+              <input type="text" id="cPhone" placeholder="+20..." />
+            </div>
+            <div class="field">
+              <label>حساب Gmail المخصص (إن وجد)</label>
+              <input type="text" id="cGmail" placeholder="client.work@gmail.com" />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>رابط الموقع (Live URL)</label>
+              <input type="url" id="sLive" placeholder="https://..." />
+            </div>
+            <div class="field">
+              <label>رابط لوحة الأدمن (Admin URL)</label>
+              <input type="url" id="sAdmin" placeholder="https://.../admin.html" />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>رابط مشروع Supabase الخاص بالعميل</label>
+              <input type="url" id="sSupa" placeholder="https://xxxx.supabase.co" />
+            </div>
+            <div class="field">
+              <label>حالة المشروع</label>
+              <select id="sStatus">
+                <option value="live">جاهز وشغال (Live)</option>
+                <option value="in_progress">قيد التنفيذ</option>
+                <option value="planned">لم يبدأ بعد</option>
+                <option value="maintenance">صيانة</option>
+                <option value="suspended">موقوف</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>اللون الأساسي</label>
+              <input type="text" id="sColor" value="#C58A42" />
+            </div>
+            <div class="field">
+              <label>ملاحظات العميل</label>
+              <input type="text" id="cNotes" placeholder="تفاصيل إضافية..." />
+            </div>
+          </div>
+          <button type="submit">حفظ العميل والموقع</button>
+          <div id="clientMsg" class="msg hidden"></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>2. تسجيل اشتراك وميزانية ومصاريف</h2>
+        <form id="subForm">
+          <div class="form-grid">
+            <div class="field">
+              <label>اختر العميل *</label>
+              <select id="subClient" required></select>
+            </div>
+            <div class="field">
+              <label>حالة الدفع *</label>
+              <select id="subPayStatus">
+                <option value="paid">مدفوع (Paid)</option>
+                <option value="pending">معلق (Pending)</option>
+                <option value="partial">جزئي (Partial)</option>
+                <option value="overdue">متأخر (Overdue)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>قيمة الاشتراك (جنيه) *</label>
+              <input type="number" step="0.01" id="subAmount" required placeholder="1000" />
+            </div>
+            <div class="field">
+              <label>ميزانية ChatGPT *</label>
+              <input type="number" step="0.01" id="subChatgpt" value="0" required />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>ميزانية API (إن وجدت)</label>
+              <input type="number" step="0.01" id="subApi" value="0" />
+            </div>
+            <div class="field">
+              <label>استضافة وخدمات أخرى</label>
+              <input type="number" step="0.01" id="subHosting" value="0" />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>تاريخ البداية *</label>
+              <input type="date" id="subStart" required />
+            </div>
+            <div class="field">
+              <label>تاريخ النهاية *</label>
+              <input type="date" id="subEnd" required />
+            </div>
+          </div>
+          <div class="field">
+            <label>ملاحظات الاشتراك</label>
+            <input type="text" id="subNotes" placeholder="مثال: باقة شهرية + متابعة..." />
+          </div>
+          <button type="submit">حفظ الاشتراك</button>
+          <div id="subMsg" class="msg hidden"></div>
+        </form>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <h2 style="font-size:16px; margin-bottom:12px; color:var(--accent);">قائمة العملاء والمواقع والاشتراكات</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>العميل والموقع</th>
+            <th>الحالة والروابط</th>
+            <th>Gmail / بيانات</th>
+            <th>الاشتراك والمدة</th>
+            <th>الميزانية والربح</th>
+            <th>إجراء</th>
+          </tr>
+        </thead>
+        <tbody id="masterTableBody">
+          <tr><td colspan="6">جاري التحميل...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      if (!window.MASTER_CONFIG || !window.supabase) {
+        const m = document.getElementById("loginMsg");
+        m.textContent = "خطأ في تحميل مكتبة Supabase أو ملف config.js";
+        m.classList.remove("hidden");
+        return;
+      }
+
+      const sb = window.supabase.createClient(
+        window.MASTER_CONFIG.supabaseUrl,
+        window.MASTER_CONFIG.supabasePublishableKey
+      );
+
+      const loginView = document.getElementById("loginView");
+      const appView = document.getElementById("appView");
+      const loginForm = document.getElementById("loginForm");
+      const loginMsg = document.getElementById("loginMsg");
+      const adminInfo = document.getElementById("adminInfo");
+      const masterTableBody = document.getElementById("masterTableBody");
+      const subClientSelect = document.getElementById("subClient");
+
+      let clientsCache = [];
+      let
