@@ -414,12 +414,16 @@
       const { data: adminRow, error } = await sb
         .from("super_admins")
         .select("email")
-        .eq("user_id", session.user.id)
-        .single();
+        .or(`user_id.eq.${session.user.id},email.eq.${session.user.email}`)
+        .maybeSingle();
 
       if (error || !adminRow) {
         await sb.auth.signOut();
-        showMsg(loginMsg, "هذا الحساب غير مسجل كـ Super Admin.", true);
+        showMsg(
+          loginMsg,
+          error ? `خطأ في قراءة الصلاحية: ${error.message}` : "هذا الحساب غير مسجل كـ Super Admin.",
+          true
+        );
         loginView.classList.remove("hidden");
         appView.classList.add("hidden");
         return;
@@ -492,7 +496,6 @@
       let expiringCount = 0;
       let totalProfit = 0;
 
-      // أحدث اشتراك لكل عميل
       const latestSubByClient = {};
       subsCache.forEach((sub) => {
         totalProfit += Number(sub.net_profit || 0);
