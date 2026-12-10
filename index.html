@@ -230,12 +230,18 @@
           </div>
           <div class="form-grid">
             <div class="field">
+              <label>إيميل العميل *</label>
+              <input type="email" id="cEmail" required placeholder="client@example.com" />
+            </div>
+            <div class="field">
               <label>رقم الهاتف</label>
               <input type="text" id="cPhone" placeholder="+20..." />
             </div>
+          </div>
+          <div class="form-grid">
             <div class="field">
               <label>حساب Gmail المخصص (إن وجد)</label>
-              <input type="text" id="cGmail" placeholder="client.work@gmail.com" />
+              <input type="email" id="cGmail" placeholder="client.work@gmail.com" />
             </div>
           </div>
           <div class="form-grid">
@@ -547,7 +553,7 @@
             '<td><strong>' + c.name + '</strong><div style="color:var(--muted)">' + (site ? site.site_name : 'بدون موقع مسجل') + '</div>' +
             (c.notes ? '<div style="color:var(--muted); font-size:12px;">' + c.notes + '</div>' : '') + '</td>' +
             '<td><span class="badge b-ok">' + (site ? site.project_status : c.status) + '</span>' + linksHtml + '</td>' +
-            '<td><div>هاتف: ' + (c.phone || '-') + '</div><div>Gmail: ' + (c.dedicated_gmail || '-') + '</div></td>' +
+            '<td><div>إيميل العميل: ' + (c.email || '-') + '</div><div>هاتف: ' + (c.phone || '-') + '</div><div>Gmail: ' + (c.dedicated_gmail || '-') + '</div></td>' +
             '<td>' + subHtml + '</td>' +
             '<td>' + financeHtml + '</td>' +
             '<td><button class="danger" type="button" onclick="deleteClient(\'' + c.id + '\')">حذف</button></td>' +
@@ -562,6 +568,7 @@
 
         const clientPayload = {
           name: document.getElementById("cName").value.trim(),
+          email: document.getElementById("cEmail").value.trim().toLowerCase(),
           phone: document.getElementById("cPhone").value.trim() || null,
           dedicated_gmail: document.getElementById("cGmail").value.trim() || null,
           notes: document.getElementById("cNotes").value.trim() || null,
@@ -586,55 +593,4 @@
 
         const sRes = await sb.from("client_sites").insert(sitePayload);
         if (sRes.error) {
-          showMsg(msgEl, "تم حفظ العميل لكن حدث خطأ في الموقع: " + sRes.error.message, true);
-        } else {
-          showMsg(msgEl, "تم حفظ العميل والموقع بنجاح.", false);
-          e.target.reset();
-          document.getElementById("sColor").value = "#C58A42";
-        }
-        await loadAllData();
-      });
-
-      document.getElementById("subForm").addEventListener("submit", async function (e) {
-        e.preventDefault();
-        const msgEl = document.getElementById("subMsg");
-        msgEl.classList.add("hidden");
-
-        const payload = {
-          client_id: document.getElementById("subClient").value,
-          subscription_amount: Number(document.getElementById("subAmount").value || 0),
-          chatgpt_budget: Number(document.getElementById("subChatgpt").value || 0),
-          api_budget: Number(document.getElementById("subApi").value || 0),
-          hosting_other_cost: Number(document.getElementById("subHosting").value || 0),
-          start_date: document.getElementById("subStart").value,
-          end_date: document.getElementById("subEnd").value,
-          payment_status: document.getElementById("subPayStatus").value,
-          notes: document.getElementById("subNotes").value.trim() || null
-        };
-
-        const subRes = await sb.from("subscriptions").insert(payload);
-        if (subRes.error) {
-          showMsg(msgEl, "خطأ في حفظ الاشتراك: " + subRes.error.message, true);
-          return;
-        }
-        showMsg(msgEl, "تم حفظ الاشتراك وحساب الربح بنجاح.", false);
-        e.target.reset();
-        await loadAllData();
-      });
-
-      window.deleteClient = async function (clientId) {
-        const ok = confirm("متأكد إنك عايز تحذف العميل وكل بياناته وموقعه واشتراكاته؟");
-        if (!ok) return;
-        const delRes = await sb.from("clients").delete().eq("id", clientId);
-        if (delRes.error) {
-          alert("خطأ أثناء الحذف: " + delRes.error.message);
-          return;
-        }
-        await loadAllData();
-      };
-
-      checkSession();
-    })();
-  </script>
-</body>
-</html>
+          showMsg(
