@@ -230,18 +230,12 @@
           </div>
           <div class="form-grid">
             <div class="field">
-              <label>إيميل العميل *</label>
-              <input type="email" id="cEmail" required placeholder="client@example.com" />
-            </div>
-            <div class="field">
               <label>رقم الهاتف</label>
               <input type="text" id="cPhone" placeholder="+20..." />
             </div>
-          </div>
-          <div class="form-grid">
             <div class="field">
               <label>حساب Gmail المخصص (إن وجد)</label>
-              <input type="email" id="cGmail" placeholder="client.work@gmail.com" />
+              <input type="text" id="cGmail" placeholder="client.work@gmail.com" />
             </div>
           </div>
           <div class="form-grid">
@@ -553,7 +547,7 @@
             '<td><strong>' + c.name + '</strong><div style="color:var(--muted)">' + (site ? site.site_name : 'بدون موقع مسجل') + '</div>' +
             (c.notes ? '<div style="color:var(--muted); font-size:12px;">' + c.notes + '</div>' : '') + '</td>' +
             '<td><span class="badge b-ok">' + (site ? site.project_status : c.status) + '</span>' + linksHtml + '</td>' +
-            '<td><div>إيميل العميل: ' + (c.email || '-') + '</div><div>هاتف: ' + (c.phone || '-') + '</div><div>Gmail: ' + (c.dedicated_gmail || '-') + '</div></td>' +
+            '<td><div>هاتف: ' + (c.phone || '-') + '</div><div>Gmail: ' + (c.dedicated_gmail || '-') + '</div></td>' +
             '<td>' + subHtml + '</td>' +
             '<td>' + financeHtml + '</td>' +
             '<td><button class="danger" type="button" onclick="deleteClient(\'' + c.id + '\')">حذف</button></td>' +
@@ -568,7 +562,6 @@
 
         const clientPayload = {
           name: document.getElementById("cName").value.trim(),
-          email: document.getElementById("cEmail").value.trim().toLowerCase(),
           phone: document.getElementById("cPhone").value.trim() || null,
           dedicated_gmail: document.getElementById("cGmail").value.trim() || null,
           notes: document.getElementById("cNotes").value.trim() || null,
