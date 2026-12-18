@@ -578,7 +578,7 @@
             '<td><div>هاتف: ' + (c.phone || '-') + '</div><div>Gmail: ' + (c.dedicated_gmail || '-') + '</div></td>' +
             '<td>' + subHtml + '</td>' +
             '<td>' + financeHtml + '</td>' +
-            '<td><button class="danger" type="button" onclick="window.deleteClient('' + c.id + '')">حذف</button></td>' +
+            '<td><button class="danger" type="button" onclick="window.deleteClient(\'' + c.id + '\')">حذف</button></td>' +
             '</tr>';
         }).join("");
       }
