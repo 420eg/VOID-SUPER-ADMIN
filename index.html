@@ -377,15 +377,14 @@
         else el.classList.remove("err");
       }
 
-      if (!window.MASTER_CONFIG || !window.supabase) {
+      const cfg = (typeof MASTER_CONFIG !== "undefined" ? MASTER_CONFIG : window.MASTER_CONFIG) || null;
+      if (!cfg || !window.supabase) {
         showMsg(loginMsg, "خطأ في تحميل مكتبة Supabase أو ملف config.js", true);
         return;
       }
 
-      const supabaseUrl = window.MASTER_CONFIG.supabaseUrl;
-      const supabaseKey =
-        window.MASTER_CONFIG.supabaseAnonKey ||
-        window.MASTER_CONFIG.supabasePublishableKey;
+      const supabaseUrl = cfg.supabaseUrl;
+      const supabaseKey = cfg.supabaseAnonKey || cfg.supabasePublishableKey;
 
       if (!supabaseUrl || !supabaseKey) {
         showMsg(loginMsg, "مفتاح Supabase أو الرابط ناقص في config.js", true);
